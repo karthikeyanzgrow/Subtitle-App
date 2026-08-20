@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import os
 import shutil
 import uuid
-from backend.transcriber import transcribe_video
+from backend.transcriber import transcribe_video, parse_srt
 from backend.video_processor import generate_ass_file, burn_subtitles
 import json
 
@@ -37,23 +37,50 @@ def index():
     return FileResponse(os.path.join(FRONTEND_DIR, "index.html"))
 
 @app.post("/api/transcribe")
-async def api_transcribe(video: UploadFile = File(...)):
-    if not video.filename.endswith((".mp4", ".mov", ".mkv")):
-        raise HTTPException(status_code=400, detail="Invalid video format")
-        
+async def api_transcribe(
+    video_file: UploadFile = File(...),
+    srt_file: UploadFile = File(None)
+):
     task_id = str(uuid.uuid4())
-    video_path = os.path.join(UPLOADS_DIR, f"{task_id}_{video.filename}")
+    video_filename = video_file.filename
+    video_path = os.path.join(UPLOADS_DIR, f"{task_id}_{video_filename}")
     
     with open(video_path, "wb") as buffer:
-        shutil.copyfileobj(video.file, buffer)
+        shutil.copyfileobj(video_file.file, buffer)
         
-    transcript = transcribe_video(video_path)
-    
-    return {
-        "task_id": task_id,
-        "video_filename": video.filename,
-        "transcript": transcript
-    }
+    try:
+        # If user uploaded an SRT, use it directly
+        if srt_file:
+            content = await srt_file.read()
+            srt_text = content.decode('utf-8')
+            transcript = parse_srt(srt_text)
+        else:
+            # Otherwise, use local AI transcription
+            transcript = transcribe_video(video_path)
+            
+        return {
+            "task_id": task_id,
+            "video_filename": video_filename,
+            "transcript": transcript
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+from fontTools.ttLib import TTFont
+
+def get_font_name(font_path: str) -> str:
+    try:
+        font = TTFont(font_path)
+        name_record = font['name']
+        font_name = None
+        for record in name_record.names:
+            if record.nameID == 1 or record.nameID == 4:
+                font_name = record.toUnicode()
+                if record.nameID == 4: # Full Font Name is preferred by libass
+                    break
+        return font_name or os.path.splitext(os.path.basename(font_path))[0]
+    except Exception:
+        return os.path.splitext(os.path.basename(font_path))[0]
 
 @app.post("/api/process")
 async def api_process(
@@ -61,12 +88,13 @@ async def api_process(
     video_filename: str = Form(...),
     transcript_json: str = Form(...),
     font_file: UploadFile = File(None),
-    font_name: str = Form("Arial"),
-    font_size: int = Form(24),
+    font_size: int = Form(80),
     primary_color: str = Form("#FFFFFF"),
     outline_color: str = Form("#000000"),
-    outline_size: int = Form(2),
-    shadow_size: int = Form(0),
+    outline_size: int = Form(3),
+    shadow_size: int = Form(2),
+    style_mode: str = Form("outline"),
+    bg_color: str = Form("#000000"),
     preview_only: bool = Form(False)
 ):
     video_path = os.path.join(UPLOADS_DIR, f"{task_id}_{video_filename}")
@@ -82,7 +110,9 @@ async def api_process(
         font_path = os.path.join(FONTS_DIR, font_file.filename)
         with open(font_path, "wb") as buffer:
             shutil.copyfileobj(font_file.file, buffer)
-        font_name = os.path.splitext(font_file.filename)[0]
+        font_name = get_font_name(font_path)
+    else:
+        font_name = "Arial"
 
     style_opts = {
         "fontName": font_name,
@@ -90,30 +120,31 @@ async def api_process(
         "primaryColor": primary_color,
         "outlineColor": outline_color,
         "outlineSize": outline_size,
-        "shadowSize": shadow_size
+        "shadowSize": shadow_size,
+        "styleMode": style_mode,
+        "bgColor": bg_color
     }
     
     prefix = "preview_" if preview_only else "subtitled_"
     ass_path = os.path.join(OUTPUTS_DIR, f"{prefix}{task_id}.ass")
     generate_ass_file(transcript, ass_path, style_opts)
     
-    # Generate an image (.jpg) for preview, or video (.mp4) for final
-    ext = ".jpg" if preview_only else ".mp4"
-    output_filename = f"{prefix}{task_id}{ext}"
+    # Always generate .mp4 now that NVENC is fast enough for 15s video previews
+    output_filename = f"{prefix}{task_id}.mp4"
     output_path = os.path.join(OUTPUTS_DIR, output_filename)
     
     preview_timestamp = None
     if preview_only:
-        # Pick the middle of the first transcript segment, or default to 5 seconds
+        # Start exactly at the beginning of the first subtitle block
         if transcript and len(transcript) > 0:
-            midpoint = (transcript[0]["start"] + transcript[0]["end"]) / 2.0
+            start_sec = max(0, transcript[0]["start"])
         else:
-            midpoint = 5.0
+            start_sec = 0.0
         
         # format seconds to HH:MM:SS.mmm
-        h = int(midpoint // 3600)
-        m = int((midpoint % 3600) // 60)
-        s = midpoint % 60
+        h = int(start_sec // 3600)
+        m = int((start_sec % 3600) // 60)
+        s = start_sec % 60
         preview_timestamp = f"{h:02d}:{m:02d}:{s:06.3f}"
     
     burn_subtitles(video_path, ass_path, output_path, fonts_dir=FONTS_DIR, preview_timestamp=preview_timestamp)

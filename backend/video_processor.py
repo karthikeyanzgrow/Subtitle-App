@@ -31,6 +31,19 @@ def generate_ass_file(transcript: list, output_path: str, style_opts: dict):
     outline_size = style_opts.get("outlineSize", 1)
     shadow_size = style_opts.get("shadowSize", 0)
     
+    style_mode = style_opts.get("styleMode", "outline")
+    bg_color = hex_to_ass_color(style_opts.get("bgColor", "#000000"))
+    
+    border_style = 3 if style_mode == "box" else 1
+    
+    if border_style == 3:
+        # For a solid background box, OutlineColour and BackColour should match
+        ass_outline = bg_color
+        ass_back = bg_color
+    else:
+        ass_outline = outline_color
+        ass_back = "&H80000000" # default shadow color fallback
+    
     ass_header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: 1920
@@ -38,7 +51,7 @@ PlayResY: 1080
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{outline_color},&H80000000,0,0,0,0,100,100,0,0,1,{outline_size},{shadow_size},2,10,10,50,1
+Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{ass_outline},{ass_back},0,0,0,0,100,100,0,0,{border_style},{outline_size},{shadow_size},2,10,10,50,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -71,22 +84,30 @@ def burn_subtitles(video_path: str, ass_path: str, output_path: str, fonts_dir: 
         rel_fonts_dir_unix = rel_fonts_dir.replace('\\', '/')
         vf_arg += f":fontsdir='{rel_fonts_dir_unix}'"
         
+    import imageio_ffmpeg
+    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    
     if preview_timestamp:
-        # Fast seeking and extract a single frame as an image
+        # Fast seeking and extract a 15-second clip using ultra-fast NVIDIA hardware encoding
         cmd = [
-            "ffmpeg", "-y", 
+            ffmpeg_exe, "-y", 
             "-ss", preview_timestamp,
             "-i", rel_video_path, 
+            "-t", "15",
             "-vf", vf_arg,
-            "-vframes", "1",
-            "-q:v", "2",
+            "-c:v", "h264_nvenc",
+            "-preset", "p1",  # Fastest setting for instant preview
+            "-c:a", "copy",
             rel_output_path
         ]
     else:
+        # Full render using high-quality NVIDIA hardware encoding
         cmd = [
-            "ffmpeg", "-y", 
+            ffmpeg_exe, "-y", 
             "-i", rel_video_path, 
             "-vf", vf_arg,
+            "-c:v", "h264_nvenc",
+            "-preset", "p4",  # High quality balanced setting
             "-c:a", "copy",
             rel_output_path
         ]

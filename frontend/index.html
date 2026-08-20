@@ -1,83 +1,250 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Auto Subtitle Pro</title>
-    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        background: '#09090b',
+                        surface: '#18181b',
+                        surfaceHover: '#27272a',
+                        primary: '#fafafa',
+                        muted: '#a1a1aa',
+                        border: '#27272a'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #fafafa;
+        }
+        /* Custom scrollbar for editor */
+        #transcriptEditor::-webkit-scrollbar {
+            width: 6px;
+        }
+        #transcriptEditor::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #transcriptEditor::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 10px;
+        }
+        #transcriptEditor::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 6px;
+        }
+    </style>
 </head>
-<body>
-    <header>
-        <h1>Auto Subtitle Pro</h1>
-        <p>Professional, perfectly timed subtitles, running entirely on your machine.</p>
+<body class="h-screen w-screen overflow-hidden bg-background text-primary selection:bg-white/20 font-sans antialiased flex flex-col" style="color-scheme: dark;">
+
+    <!-- Header -->
+    <header class="flex-none border-b border-border/40 bg-background/80 backdrop-blur-md">
+        <div class="container mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6 text-white"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                <h1 class="font-bold text-xl tracking-tight">Auto Subtitle Pro</h1>
+            </div>
+            <div class="text-sm font-medium text-muted">Local GPU Accelerated</div>
+        </div>
     </header>
 
-    <main class="container">
-        <!-- Step 1: Upload & Transcribe -->
-        <section id="step1" class="card">
-            <h2>1. Upload Video</h2>
-            <p>Upload a video (max 10 mins recommended) to begin transcription using our local AI engine.</p>
-            <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-matroska">
-            <button id="transcribeBtn">Transcribe Video</button>
-            <div id="uploadStatus" class="status-msg hidden"></div>
-        </section>
-
-        <!-- Step 2: Editor & Styling (Hidden until transcribed) -->
-        <section id="step2" class="card hidden">
-            <div class="split-view">
-                <div class="editor-pane">
-                    <h2>2. Review & Edit Transcript</h2>
-                    <p>Correct any mistakes from the AI transcription before burning into the video.</p>
-                    <div id="transcriptEditor"></div>
-                </div>
-
-                <div class="style-pane">
-                    <h2>3. Custom Styling</h2>
-                    <div class="form-group">
-                        <label>Upload Font (.ttf / .otf)</label>
-                        <input type="file" id="fontInput" accept=".ttf,.otf">
+    <!-- Main Content Area: Fills remaining height, no scroll -->
+    <main class="flex-1 w-full max-w-7xl mx-auto p-6 overflow-hidden flex flex-col relative">
+        
+        <!-- Step 1: Upload (Centered) -->
+        <div id="step1" class="flex-1 flex flex-col items-center text-center animate-fade-in w-full h-full overflow-y-auto py-4">
+            <div class="my-auto flex flex-col items-center w-full">
+                <h2 class="text-4xl md:text-5xl font-bold tracking-tight mb-4 text-transparent bg-clip-text bg-gradient-to-b from-white to-white/50">
+                    Professional Subtitles in Seconds
+                </h2>
+            <p class="text-muted text-lg max-w-2xl mb-10">
+                Upload your video to automatically generate dynamic, word-level subtitles using local AI. Customize fonts, borders, and colors to match your brand perfectly.
+            </p>
+            
+            <div class="w-full max-w-md p-8 rounded-2xl border border-border bg-surface shadow-2xl relative group overflow-hidden transition-all hover:border-white/20">
+                <div class="absolute inset-0 bg-gradient-to-b from-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div class="relative flex flex-col items-center gap-4">
+                    <div class="p-4 rounded-full bg-white/5 border border-white/10 mb-2">
+                        <svg class="w-8 h-8 text-white/80" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
                     </div>
-                    <div class="form-group">
-                        <label>Font Size</label>
-                        <input type="number" id="fontSize" value="80" step="4">
-                    </div>
-                    <div class="form-group">
-                        <label>Text Color</label>
-                        <input type="color" id="primaryColor" value="#FFFFFF">
-                    </div>
-                    <div class="form-group">
-                        <label>Border Color</label>
-                        <input type="color" id="outlineColor" value="#000000">
-                    </div>
-                    <div class="form-group">
-                        <label>Border Size</label>
-                        <input type="number" id="outlineSize" value="2">
-                    </div>
-                    <div class="form-group">
-                        <label>Shadow Size</label>
-                        <input type="number" id="shadowSize" value="0">
-                    </div>
-
-                    <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
-                        <button id="previewBtn" class="btn">Instant Frame Preview</button>
-                        <button id="processBtn" class="primary-btn">Burn Full Video</button>
-                    </div>
-                    <div id="processStatus" class="status-msg hidden"></div>
                     
-                    <div id="previewContainer" class="hidden" style="margin-top: 1.5rem;">
-                        <h3>Preview</h3>
-                        <img id="previewPlayer" style="width: 100%; border-radius: 4px; border: 1px solid var(--border);" alt="Preview Frame" />
+                    <div class="w-full space-y-4 text-left">
+                        <div>
+                            <label class="block text-sm font-medium text-muted mb-1">Select Video (MP4, MOV, MKV)</label>
+                            <input type="file" id="videoInput" accept="video/mp4,video/quicktime,video/x-matroska" class="block w-full text-sm text-muted file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 transition-colors cursor-pointer border border-white/10 rounded-full p-1 bg-black/20">
+                        </div>
+                    </div>
+                    
+                    <button id="transcribeBtn" class="w-full mt-2 py-3 px-4 bg-white text-black font-semibold rounded-xl hover:bg-gray-200 transition-all shadow-[0_0_20px_rgba(255,255,255,0.1)] hover:shadow-[0_0_30px_rgba(255,255,255,0.2)] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                        <span id="transcribeBtnText">Start Processing</span>
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                    </button>
+                    
+                    <div id="uploadStatus" class="hidden w-full mt-4 text-sm font-medium text-blue-400 bg-blue-400/10 border border-blue-400/20 py-3 px-4 rounded-lg flex items-center justify-center gap-2">
+                        <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span id="uploadStatusText">Transcribing using local AI...</span>
                     </div>
                 </div>
             </div>
-        </section>
+            </div> <!-- End of my-auto wrapper -->
+        </div>
 
-        <!-- Step 3: Download (Hidden until processed) -->
-        <section id="step3" class="card hidden">
-            <h2>4. Download Ready</h2>
-            <p>Your highly accurate, perfectly styled video is ready!</p>
-            <a id="downloadLink" href="#" class="btn download-btn">Download Video</a>
-        </section>
+        <!-- Step 2: Editor & Styling Interface (Grid filling exact remaining height) -->
+        <div id="step2" class="hidden h-full grid grid-cols-1 lg:grid-cols-12 gap-6 animate-fade-in pb-4">
+            
+            <!-- Left Side: Transcript Editor -->
+            <div class="lg:col-span-8 flex flex-col h-full overflow-hidden">
+                <div class="flex items-center justify-between mb-4 flex-none">
+                    <h2 class="text-xl font-semibold">Review Transcript</h2>
+                    <span class="text-xs font-medium px-2.5 py-1 bg-white/10 text-white rounded-full">Double click text to edit</span>
+                </div>
+                
+                <div class="bg-surface border border-border rounded-2xl p-4 shadow-xl flex-1 overflow-hidden flex flex-col">
+                    <!-- The transcript wrapper scrolls -->
+                    <div id="transcriptEditor" class="flex-1 overflow-y-auto pr-2 space-y-2">
+                        <!-- JS injected rows -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Controls (scrolls internally if too small) -->
+            <div class="lg:col-span-4 flex flex-col gap-4 h-full overflow-y-auto pr-1 pb-2">
+                <!-- Style Controls -->
+                <div class="bg-surface border border-border rounded-2xl p-5 shadow-xl flex-none">
+                    <h2 class="text-lg font-semibold mb-4 text-white">Styling</h2>
+                    
+                    <div class="space-y-4">
+                        <!-- Font & SRT Uploads -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-medium text-muted block">Custom Font (.ttf / .otf)</label>
+                                <input type="file" id="fontInput" accept=".ttf,.otf" class="block w-full text-xs text-muted file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 transition-colors cursor-pointer border border-border rounded-lg p-1 bg-black/20">
+                            </div>
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-medium text-muted block">Replace with .SRT</label>
+                                <input type="file" id="srtInputStep2" accept=".srt" class="block w-full text-xs text-muted file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 transition-colors cursor-pointer border border-border rounded-lg p-1 bg-black/20">
+                            </div>
+                        </div>
+                        
+                        <!-- Font Size -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm font-medium text-muted">Font Size</label>
+                                <span class="text-xs font-mono bg-white/10 px-2 py-0.5 rounded" id="fontSizeVal">80</span>
+                            </div>
+                            <input type="range" id="fontSize" min="20" max="150" value="80" class="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-white" oninput="document.getElementById('fontSizeVal').textContent=this.value">
+                        </div>
+
+                        <!-- Style Mode -->
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-medium text-muted block">Subtitle Style</label>
+                            <div class="relative">
+                                <select id="styleMode" class="w-full appearance-none bg-black/20 border border-border rounded-lg px-3 py-2 pr-8 text-sm text-white focus:outline-none focus:border-white/40 transition-colors cursor-pointer">
+                                    <option value="outline" class="bg-gray-900 text-white">Outline & Shadow</option>
+                                    <option value="box" class="bg-gray-900 text-white">Solid Background Box</option>
+                                </select>
+                                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/50">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Colors -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-medium text-muted block">Text Color</label>
+                                <div class="relative w-full h-10 rounded-lg border border-border overflow-hidden">
+                                    <input type="color" id="primaryColor" value="#FFFFFF" class="absolute -inset-2 w-[150%] h-[150%] cursor-pointer bg-transparent">
+                                </div>
+                            </div>
+                            
+                            <!-- Outline Color (hidden in box mode) -->
+                            <div class="space-y-1.5" id="outlineColorContainer">
+                                <label class="text-sm font-medium text-muted block">Border Color</label>
+                                <div class="relative w-full h-10 rounded-lg border border-border overflow-hidden">
+                                    <input type="color" id="outlineColor" value="#000000" class="absolute -inset-2 w-[150%] h-[150%] cursor-pointer bg-transparent">
+                                </div>
+                            </div>
+                            
+                            <!-- Background Color (shown in box mode) -->
+                            <div class="space-y-1.5 hidden" id="bgColorContainer">
+                                <label class="text-sm font-medium text-muted block">Box Color</label>
+                                <div class="relative w-full h-10 rounded-lg border border-border overflow-hidden">
+                                    <input type="color" id="bgColor" value="#000000" class="absolute -inset-2 w-[150%] h-[150%] cursor-pointer bg-transparent">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Borders -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <label class="text-sm font-medium text-muted block" id="outlineSizeLabel">Border Size</label>
+                                <input type="number" id="outlineSize" value="3" min="0" max="10" class="w-full bg-black/20 border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/40 transition-colors">
+                            </div>
+                            <div class="space-y-1.5" id="shadowSizeContainer">
+                                <label class="text-sm font-medium text-muted block">Shadow Size</label>
+                                <input type="number" id="shadowSize" value="2" min="0" max="10" class="w-full bg-black/20 border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/40 transition-colors">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Panel -->
+                <div class="bg-surface border border-border rounded-2xl p-5 shadow-xl flex flex-col gap-3 flex-none">
+                    <button id="previewBtn" class="w-full py-2.5 px-4 bg-white/10 hover:bg-white/20 text-white font-medium rounded-xl transition-all flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        15-Second Video Preview
+                    </button>
+                    
+                    <button id="processBtn" class="w-full py-2.5 px-4 bg-white hover:bg-gray-200 text-black font-semibold rounded-xl transition-all shadow-[0_0_15px_rgba(255,255,255,0.1)] flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Burn Full Video
+                    </button>
+                    
+                    <div id="processStatus" class="hidden w-full text-sm font-medium text-blue-400 bg-blue-400/10 border border-blue-400/20 py-2.5 px-3 rounded-lg flex items-center justify-center gap-2 text-center">
+                        <svg class="animate-spin h-4 w-4 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                        <span id="processStatusText">Processing...</span>
+                    </div>
+
+                    <div id="previewContainer" class="hidden mt-2 pt-3 border-t border-border">
+                        <video id="previewPlayer" class="w-full rounded-lg border border-border shadow-lg bg-black" controls autoplay loop playsinline></video>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 3: Download (Centered) -->
+        <div id="step3" class="hidden flex-1 flex flex-col items-center justify-center text-center animate-fade-in w-full h-full">
+            <div class="w-20 h-20 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mb-6 border border-green-500/30">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold mb-3">Render Complete!</h2>
+            <p class="text-muted text-lg max-w-md mb-8">Your video has been perfectly subtitled and is ready to be shared with the world.</p>
+            
+            <a id="downloadLink" href="#" class="py-4 px-8 bg-white text-black font-bold rounded-xl hover:bg-gray-200 transition-all shadow-[0_0_30px_rgba(255,255,255,0.2)] flex items-center gap-3">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Download Subtitled Video
+            </a>
+        </div>
     </main>
 
     <script src="/static/app.js"></script>

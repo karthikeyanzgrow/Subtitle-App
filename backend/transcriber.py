@@ -66,3 +66,43 @@ def transcribe_video(video_path: str) -> list:
         })
         
     return transcript
+
+def parse_srt(srt_content: str) -> list:
+    """
+    Parses SRT file content into the same list of dictionary format 
+    used by the Whisper transcription.
+    """
+    import re
+    
+    transcript = []
+    # Split by double newline to get blocks
+    blocks = srt_content.strip().replace('\r\n', '\n').split('\n\n')
+    
+    for block in blocks:
+        lines = block.split('\n')
+        if len(lines) >= 3:
+            # line 0 is index, line 1 is timestamps, line 2+ is text
+            time_line = lines[1]
+            text = " ".join(lines[2:]).strip()
+            
+            # 00:00:00,000 --> 00:00:02,080
+            match = re.search(r'(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})', time_line)
+            if match:
+                start_str, end_str = match.groups()
+                
+                # Convert to seconds
+                def time_to_sec(t_str):
+                    h, m, s_ms = t_str.split(':')
+                    s, ms = s_ms.split(',')
+                    return int(h)*3600 + int(m)*60 + int(s) + int(ms)/1000.0
+                
+                transcript.append({
+                    "id": len(transcript),
+                    "start": time_to_sec(start_str),
+                    "end": time_to_sec(end_str),
+                    "text": text,
+                    "start_format": start_str,
+                    "end_format": end_str
+                })
+                
+    return transcript
