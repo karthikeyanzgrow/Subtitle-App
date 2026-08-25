@@ -33,14 +33,18 @@ def generate_ass_file(transcript: list, output_path: str, style_opts: dict):
     
     style_mode = style_opts.get("styleMode", "outline")
     bg_color = hex_to_ass_color(style_opts.get("bgColor", "#000000"))
+    margin_v = style_opts.get("marginV", 50)
     
-    border_style = 3 if style_mode == "box" else 1
-    
-    if border_style == 3:
-        # For a solid background box, OutlineColour and BackColour should match
+    if style_mode == "box":
+        border_style = 3
         ass_outline = bg_color
         ass_back = bg_color
+    elif style_mode == "rounded":
+        border_style = 1
+        ass_outline = bg_color
+        ass_back = bg_color # technically shadow color in mode 1, but we forced shadow=0 in frontend
     else:
+        border_style = 1
         ass_outline = outline_color
         ass_back = "&H80000000" # default shadow color fallback
     
@@ -51,17 +55,21 @@ PlayResY: 1080
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{ass_outline},{ass_back},0,0,0,0,100,100,0,0,{border_style},{outline_size},{shadow_size},2,10,10,50,1
+Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{ass_outline},{ass_back},0,0,0,0,100,100,0,0,{border_style},{outline_size},{shadow_size},2,10,10,{margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(ass_header)
+        remove_punct = style_opts.get("removePunctuation", False)
         for segment in transcript:
             start_t = format_ass_time(segment["start"])
             end_t = format_ass_time(segment["end"])
-            text = segment["text"].replace("\n", "\\N")
+            text = segment["text"].strip()
+            if remove_punct:
+                text = text.replace(".", "").replace(",", "")
+            text = text.replace("\n", "\\N")
             f.write(f"Dialogue: 0,{start_t},{end_t},Default,,0,0,0,,{text}\n")
 
 

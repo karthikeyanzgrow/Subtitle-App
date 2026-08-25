@@ -139,19 +139,38 @@
                                 <label class="text-sm font-medium text-muted block">Custom Font (.ttf / .otf)</label>
                                 <input type="file" id="fontInput" accept=".ttf,.otf" class="block w-full text-xs text-muted file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 transition-colors cursor-pointer border border-border rounded-lg p-1 bg-black/20">
                             </div>
+                            <!-- Export SRT -->
                             <div class="space-y-1.5">
-                                <label class="text-sm font-medium text-muted block">Replace with .SRT</label>
-                                <input type="file" id="srtInputStep2" accept=".srt" class="block w-full text-xs text-muted file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20 transition-colors cursor-pointer border border-border rounded-lg p-1 bg-black/20">
+                                <label class="text-sm font-medium text-muted block">Export Subtitles</label>
+                                <button id="exportSrtBtn" class="w-full py-1.5 px-2 bg-black/20 hover:bg-black/40 border border-border rounded-lg text-sm text-white transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                    <svg class="w-4 h-4 flex-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                    Export .SRT
+                                </button>
                             </div>
                         </div>
-                        
-                        <!-- Font Size -->
-                        <div class="space-y-1.5">
-                            <div class="flex justify-between items-center">
-                                <label class="text-sm font-medium text-muted">Font Size</label>
-                                <span class="text-xs font-mono bg-white/10 px-2 py-0.5 rounded" id="fontSizeVal">80</span>
+                        <!-- Font Size and Position -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between items-center">
+                                    <label class="text-sm font-medium text-muted">Font Size</label>
+                                    <span class="text-xs bg-white/10 px-1.5 py-0.5 rounded text-white" id="fontSizeVal">80</span>
+                                </div>
+                                <input type="range" id="fontSize" min="20" max="150" value="80" class="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-white" oninput="document.getElementById('fontSizeVal').textContent=this.value">
                             </div>
-                            <input type="range" id="fontSize" min="20" max="150" value="80" class="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-white" oninput="document.getElementById('fontSizeVal').textContent=this.value">
+                            
+                            <div class="space-y-1.5">
+                                <div class="flex justify-between items-center">
+                                    <label class="text-sm font-medium text-muted">Vertical Position</label>
+                                    <span class="text-xs bg-white/10 px-1.5 py-0.5 rounded text-white" id="posYVal">50</span>
+                                </div>
+                                <input type="range" id="posY" min="0" max="500" value="50" class="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-white" oninput="document.getElementById('posYVal').textContent=this.value">
+                            </div>
+                        </div>
+
+                        <!-- Checkboxes -->
+                        <div class="flex items-center gap-2 pt-1">
+                            <input type="checkbox" id="removePunctuation" class="w-4 h-4 rounded border-border bg-black/20 text-white focus:ring-0 cursor-pointer accent-white">
+                            <label for="removePunctuation" class="text-sm font-medium text-muted cursor-pointer">Remove trailing punctuations (.,)</label>
                         </div>
 
                         <!-- Style Mode -->
@@ -160,7 +179,8 @@
                             <div class="relative">
                                 <select id="styleMode" class="w-full appearance-none bg-black/20 border border-border rounded-lg px-3 py-2 pr-8 text-sm text-white focus:outline-none focus:border-white/40 transition-colors cursor-pointer">
                                     <option value="outline" class="bg-gray-900 text-white">Outline & Shadow</option>
-                                    <option value="box" class="bg-gray-900 text-white">Solid Background Box</option>
+                                    <option value="box" class="bg-gray-900 text-white">Sharp Background Box</option>
+                                    <option value="rounded" class="bg-gray-900 text-white">Rounded Background Box</option>
                                 </select>
                                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-white/50">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
@@ -198,11 +218,11 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div class="space-y-1.5">
                                 <label class="text-sm font-medium text-muted block" id="outlineSizeLabel">Border Size</label>
-                                <input type="number" id="outlineSize" value="3" min="0" max="10" class="w-full bg-black/20 border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/40 transition-colors">
+                                <input type="number" id="outlineSize" value="3" min="0" max="50" class="w-full bg-black/20 border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/40 transition-colors">
                             </div>
                             <div class="space-y-1.5" id="shadowSizeContainer">
                                 <label class="text-sm font-medium text-muted block">Shadow Size</label>
-                                <input type="number" id="shadowSize" value="2" min="0" max="10" class="w-full bg-black/20 border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/40 transition-colors">
+                                <input type="number" id="shadowSize" value="2" min="0" max="50" class="w-full bg-black/20 border border-border rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-white/40 transition-colors">
                             </div>
                         </div>
                     </div>
@@ -247,6 +267,6 @@
         </div>
     </main>
 
-    <script src="/static/app.js"></script>
+    <script src="/static/app.js?v=2"></script>
 </body>
 </html>

@@ -89,6 +89,8 @@ async def api_process(
     transcript_json: str = Form(...),
     font_file: UploadFile = File(None),
     font_size: int = Form(80),
+    margin_v: int = Form(50),
+    remove_punctuation: bool = Form(False),
     primary_color: str = Form("#FFFFFF"),
     outline_color: str = Form("#000000"),
     outline_size: int = Form(3),
@@ -113,10 +115,14 @@ async def api_process(
         font_name = get_font_name(font_path)
     else:
         font_name = "Arial"
+        
+    print(f"DEBUG: remove_punctuation received as: {remove_punctuation} (type: {type(remove_punctuation)})")
 
     style_opts = {
         "fontName": font_name,
         "fontSize": font_size,
+        "marginV": margin_v,
+        "removePunctuation": remove_punctuation,
         "primaryColor": primary_color,
         "outlineColor": outline_color,
         "outlineSize": outline_size,

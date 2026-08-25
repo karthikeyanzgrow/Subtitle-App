@@ -58,58 +58,34 @@ transcribeBtn.addEventListener('click', async () => {
         document.getElementById('transcribeBtnText').textContent = "Start Processing";
     }
 });
-
-document.getElementById('srtInputStep2')?.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+document.getElementById('exportSrtBtn')?.addEventListener('click', () => {
+    if (!currentTranscript || currentTranscript.length === 0) return;
     
-    const reader = new FileReader();
-    reader.onload = (event) => {
-        const text = event.target.result;
-        const blocks = text.trim().replace(/\r\n/g, '\n').split('\n\n');
-        const newTranscript = [];
-        
-        blocks.forEach((block, index) => {
-            const lines = block.split('\n');
-            if (lines.length >= 3) {
-                const timeLine = lines[1];
-                const textLines = lines.slice(2).join(' ');
-                
-                const match = timeLine.match(/(\d{2}:\d{2}:\d{2},\d{3})\s*-->\s*(\d{2}:\d{2}:\d{2},\d{3})/);
-                if (match) {
-                    const start_format = match[1];
-                    const end_format = match[2];
-                    
-                    const timeToSec = (t) => {
-                        const [h,m,s_ms] = t.split(':');
-                        const [s,ms] = s_ms.split(',');
-                        return parseInt(h)*3600 + parseInt(m)*60 + parseInt(s) + parseInt(ms)/1000;
-                    };
-                    
-                    newTranscript.push({
-                        id: index,
-                        start: timeToSec(start_format),
-                        end: timeToSec(end_format),
-                        text: textLines,
-                        start_format: start_format,
-                        end_format: end_format
-                    });
-                }
-            }
-        });
-        
-        if (newTranscript.length > 0) {
-            currentTranscript = newTranscript;
-            renderTranscript();
-            // Reset input so it can be used again
-            e.target.value = '';
-        } else {
-            alert("Could not parse valid subtitles from this file.");
-        }
-    };
-    reader.readAsText(file);
-});
+    function formatSrtTime(seconds) {
+        const h = Math.floor(seconds / 3600);
+        const m = Math.floor((seconds % 3600) / 60);
+        const s = Math.floor(seconds % 60);
+        const ms = Math.floor((seconds % 1) * 1000);
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+    }
 
+    let srtText = "";
+    currentTranscript.forEach((seg, index) => {
+        srtText += `${index + 1}\n`;
+        srtText += `${formatSrtTime(seg.start)} --> ${formatSrtTime(seg.end)}\n`;
+        srtText += `${seg.text}\n\n`;
+    });
+    
+    const blob = new Blob([srtText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = currentVideoFilename ? currentVideoFilename.replace(/\.[^/.]+$/, "") + ".srt" : "subtitles.srt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+});
 function renderTranscript() {
     transcriptEditor.innerHTML = '';
     
@@ -137,16 +113,25 @@ function renderTranscript() {
 }
 
 document.getElementById('styleMode')?.addEventListener('change', (e) => {
+    const outlineSize = document.getElementById('outlineSize');
     if (e.target.value === 'box') {
         document.getElementById('bgColorContainer').classList.remove('hidden');
         document.getElementById('outlineColorContainer').classList.add('hidden');
         document.getElementById('shadowSizeContainer').classList.add('hidden');
         document.getElementById('outlineSizeLabel').textContent = 'Box Padding';
+        if (outlineSize.value === '20') outlineSize.value = '3';
+    } else if (e.target.value === 'rounded') {
+        document.getElementById('bgColorContainer').classList.remove('hidden');
+        document.getElementById('outlineColorContainer').classList.add('hidden');
+        document.getElementById('shadowSizeContainer').classList.add('hidden');
+        document.getElementById('outlineSizeLabel').textContent = 'Corner Radius (Size)';
+        outlineSize.value = '20'; // Force a massive size by default so the blob forms
     } else {
         document.getElementById('bgColorContainer').classList.add('hidden');
         document.getElementById('outlineColorContainer').classList.remove('hidden');
         document.getElementById('shadowSizeContainer').classList.remove('hidden');
         document.getElementById('outlineSizeLabel').textContent = 'Border Size';
+        if (outlineSize.value === '20') outlineSize.value = '3';
     }
 });
 
@@ -166,14 +151,16 @@ async function handleProcessing(previewOnly) {
     }
     
     formData.append("font_size", document.getElementById('fontSize').value);
+    formData.append("margin_v", document.getElementById('posY').value);
+    formData.append("remove_punctuation", document.getElementById('removePunctuation').checked);
     formData.append("primary_color", document.getElementById('primaryColor').value);
     
     const styleMode = document.getElementById('styleMode').value;
     formData.append("style_mode", styleMode);
     
-    if (styleMode === 'box') {
+    if (styleMode === 'box' || styleMode === 'rounded') {
         formData.append("bg_color", document.getElementById('bgColor').value);
-        // outline size is used as box padding in ASS borderstyle=3
+        // outline size is used as box padding (for box) or radius (for rounded)
         formData.append("outline_size", document.getElementById('outlineSize').value);
         formData.append("outline_color", document.getElementById('bgColor').value); // fallback
         formData.append("shadow_size", "0");

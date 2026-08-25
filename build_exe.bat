@@ -18,6 +18,7 @@ pyinstaller --noconfirm --onedir --windowed --name "Auto Subtitle Pro" ^
 --hidden-import "uvicorn.lifespan.on" ^
 --hidden-import "multipart" ^
 --hidden-import "imageio_ffmpeg" ^
+--hidden-import "fontTools" ^
 desktop.py
 
 echo.
